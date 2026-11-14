@@ -16,7 +16,7 @@ def generate_launch_description():
     
     map_size_x = LaunchConfiguration('map_size_x', default = 50.0)
     map_size_y = LaunchConfiguration('map_size_y', default = 25.0)
-    map_size_z = LaunchConfiguration('map_size_z', default = 2.0)
+    map_size_z = LaunchConfiguration('map_size_z', default = 4.0)
     odom_topic = LaunchConfiguration('odom_topic', default = 'visual_slam/odom')
     
     
@@ -30,11 +30,11 @@ def generate_launch_description():
     odom_topic_cmd = DeclareLaunchArgument('odom_topic', default_value=odom_topic, description='Odometry topic')
 
     # 地图属性以及是否使用动力学仿真
-    use_mockamap = LaunchConfiguration('use_mockamap', default=False) # map_generator or mockamap 
+    use_mockamap = LaunchConfiguration('use_mockamap', default=True) # map_generator or mockamap 
     
     use_mockamap_cmd = DeclareLaunchArgument('use_mockamap', default_value=use_mockamap, description='Choose map type, map_generator or mockamap')
     
-    use_dynamic = LaunchConfiguration('use_dynamic', default=False)  
+    use_dynamic = LaunchConfiguration('use_dynamic', default=True)  
     use_dynamic_cmd = DeclareLaunchArgument('use_dynamic', default_value=use_dynamic, description='Use Drone Simulation Considering Dynamics or Not')
     
     # map
@@ -110,8 +110,9 @@ def generate_launch_description():
             'cy': str(243.44969177246094),
             'fx': str(387.229248046875),
             'fy': str(387.229248046875),
-            'max_vel': str(2.0),
-            'max_acc': str(6.0),
+            'max_vel': str(1.0),
+            'max_acc': str(1.0),
+            'max_jrk': str(0.1),
             'planning_horizon': str(7.5),
             'use_distinctive_trajs': 'True',
             'flight_type': str(2),

@@ -22,6 +22,7 @@ def generate_launch_description():
     
     max_vel = LaunchConfiguration('max_vel', default=2.0)
     max_acc = LaunchConfiguration('max_acc', default=3.0)
+    max_jrk = LaunchConfiguration('max_jrk', default=3.0)
     planning_horizon = LaunchConfiguration('planning_horizon', default=7.5)
     
     point_num = LaunchConfiguration('point_num', default=1)
@@ -62,6 +63,7 @@ def generate_launch_description():
     fy_arg = DeclareLaunchArgument('fy', default_value=fy, description='Camera intrinsic fy')
     max_vel_arg = DeclareLaunchArgument('max_vel', default_value=max_vel, description='Maximum velocity')
     max_acc_arg = DeclareLaunchArgument('max_acc', default_value=max_acc, description='Maximum acceleration')
+    max_jrk_arg = DeclareLaunchArgument('max_jrk', default_value=max_jrk, description='Maximum jerk')
     planning_horizon_arg = DeclareLaunchArgument('planning_horizon', default_value=planning_horizon, description='Planning horizon')
     
     point_num_arg = DeclareLaunchArgument('point_num', default_value=point_num, description='Number of waypoints')
@@ -178,7 +180,7 @@ def generate_launch_description():
             # planner manager
             {'manager/max_vel': max_vel},
             {'manager/max_acc': max_acc},
-            {'manager/max_jerk': 4.0},
+            {'manager/max_jerk': max_jrk},
             {'manager/control_points_distance': 0.4},
             {'manager/feasibility_tolerance': 0.05},
             {'manager/planning_horizon': planning_horizon},
