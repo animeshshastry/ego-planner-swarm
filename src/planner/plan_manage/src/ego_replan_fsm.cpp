@@ -14,6 +14,7 @@ namespace ego_planner
     have_odom_ = false;
     have_recv_pre_agent_ = false;
 
+    node_->declare_parameter("fsm/fixed_frame_id_", "world");
     node_->declare_parameter("fsm/flight_type", -1);
     node_->declare_parameter("fsm/thresh_replan_time", -1.0);
     node_->declare_parameter("fsm/thresh_no_replan_meter", -1.0);
@@ -23,6 +24,7 @@ namespace ego_planner
     node_->declare_parameter("fsm/realworld_experiment", false);
     node_->declare_parameter("fsm/fail_safe", true);
 
+    node_->get_parameter("fsm/fixed_frame_id_", fixed_frame_id_);
     node_->get_parameter("fsm/flight_type", target_type_);
     node_->get_parameter("fsm/thresh_replan_time", replan_thresh_);
     node_->get_parameter("fsm/thresh_no_replan_meter", no_replan_thresh_);
@@ -50,6 +52,7 @@ namespace ego_planner
 
     /* initialize main modules */
     visualization_.reset(new PlanningVisualization(node_));
+    visualization_->fixed_frame_id_ = fixed_frame_id_;
 
     planner_manager_.reset(new EGOPlannerManager);
 

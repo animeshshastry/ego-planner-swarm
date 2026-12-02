@@ -9,17 +9,25 @@ from ament_index_python.packages import get_package_share_directory
 from launch.substitutions import PythonExpression
 from launch.conditions import IfCondition, UnlessCondition
 
+import launch_ros.actions
+import launch_ros.descriptions
+
 def generate_launch_description():
-    # 定义参数的 LaunchConfiguration
+    #LaunchConfiguration
+    
+    rviz_config_path = os.path.join(get_package_share_directory('ego_planner'), 'launch', 'gazebo.rviz')
+
     obj_num = LaunchConfiguration('obj_num', default=10)
     drone_id = LaunchConfiguration('drone_id', default=0)
-    
+    inflation_radius = LaunchConfiguration('inflation_radius', default=0.3)
+    grid_map_pose_type = LaunchConfiguration('grid_map_pose_type', default=3)  # 1: PoseStamped, 2: Odometry, 3: TF
+
     map_size_x = LaunchConfiguration('map_size_x', default = 50.0)
-    map_size_y = LaunchConfiguration('map_size_y', default = 25.0)
-    map_size_z = LaunchConfiguration('map_size_z', default = 4.0)
+    map_size_y = LaunchConfiguration('map_size_y', default = 50.0)
+    map_size_z = LaunchConfiguration('map_size_z', default = 5.0)
     odom_topic = LaunchConfiguration('odom_topic', default = 'odom')
-    
-    
+    fixed_frame_id = LaunchConfiguration('fixed_frame_id', default = 'odom')
+
     # # 声明全局参数
     # obj_num_cmd = DeclareLaunchArgument('obj_num', default_value=obj_num, description='Number of objects')
     # drone_id_cmd = DeclareLaunchArgument('drone_id', default_value=drone_id, description='Drone ID')
@@ -35,6 +43,10 @@ def generate_launch_description():
             get_package_share_directory('ego_planner'), 'launch', 'advanced_param.launch.py')),
         launch_arguments={
             'drone_id': drone_id,
+            'fixed_frame_id': fixed_frame_id,
+            'inflation_radius': inflation_radius,
+            'grid_map_pose_type': grid_map_pose_type,
+
             'map_size_x_': map_size_x,
             'map_size_y_': map_size_y,
             'map_size_z_': map_size_z,
@@ -43,15 +55,15 @@ def generate_launch_description():
             
             'camera_pose_topic': 'pose',
             'depth_topic': 'depth_image',
-            'cloud_topic': 'depth_points',
+            'cloud_topic': 'cloud_wo',
             
-            'cx': str(321.04638671875),
-            'cy': str(243.44969177246094),
-            'fx': str(387.229248046875),
-            'fy': str(387.229248046875),
+            'cx': str(320.0),
+            'cy': str(240.0),
+            'fx': str(432.496042035043),
+            'fy': str(432.496042035043),
             'max_vel': str(1.0),
             'max_acc': str(1.0),
-            'max_jrk': str(0.1),
+            'max_jrk': str(0.01),
             'planning_horizon': str(7.5),
             'use_distinctive_trajs': 'True',
             'flight_type': str(2),
@@ -89,9 +101,15 @@ def generate_launch_description():
             ('planning/bspline', ['drone_', drone_id, '_planning/bspline'])
         ],
         parameters=[
-            {'traj_server/time_forward': 1.0}
+            {'traj_server/time_forward': 1.0},
+            {'traj_server/fixed_frame_id': fixed_frame_id}
         ]
     )
+
+    # RViz node
+    rviz_node = launch_ros.actions.Node(
+            package='rviz2', executable='rviz2', output='screen',
+            arguments=['--display-config', rviz_config_path])
     
     ld = LaunchDescription()
         
@@ -105,5 +123,6 @@ def generate_launch_description():
     # 添加 Map Generator 节点
     ld.add_action(advanced_param_include)
     ld.add_action(traj_server_node)
+    ld.add_action(rviz_node)
 
     return ld

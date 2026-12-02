@@ -28,6 +28,9 @@ find_package(Eigen3 REQUIRED)
 find_package(PCL REQUIRED)
 find_package(pcl_conversions REQUIRED)
 
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
@@ -59,7 +62,8 @@ add_executable(ego_planner_node
 
 ament_target_dependencies(ego_planner_node 
                           rclcpp nav_msgs visualization_msgs 
-                          geometry_msgs quadrotor_msgs 
+                          geometry_msgs quadrotor_msgs
+                          tf2 tf2_ros 
                           plan_env path_searching 
                           bspline_opt traj_utils 
                           cv_bridge pcl_conversions )
@@ -74,7 +78,8 @@ add_executable(traj_server src/traj_server.cpp)
 
 ament_target_dependencies(traj_server 
                           rclcpp nav_msgs 
-                          visualization_msgs geometry_msgs 
+                          visualization_msgs geometry_msgs
+                          tf2 tf2_ros 
                           quadrotor_msgs plan_env 
                           path_searching bspline_opt 
                           traj_utils cv_bridge pcl_conversions)

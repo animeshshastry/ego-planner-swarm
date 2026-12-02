@@ -6,6 +6,11 @@ from launch_ros.actions import Node
 
 def generate_launch_description():
     # LaunchConfigurations
+
+    fixed_frame_id = LaunchConfiguration('fixed_frame_id', default='world')
+    inflation_radius = LaunchConfiguration('inflation_radius', default=0.1)
+    grid_map_pose_type = LaunchConfiguration('grid_map_pose_type', default=1)  #1: PoseStamped, 2: Odometry, 3: TF
+
     map_size_x = LaunchConfiguration('map_size_x_', default=42.0)
     map_size_y = LaunchConfiguration('map_size_y_', default=30.0)
     map_size_z = LaunchConfiguration('map_size_z_', default=5.0)
@@ -50,6 +55,10 @@ def generate_launch_description():
     drone_id = LaunchConfiguration('drone_id', default=0)
 
     # DeclareLaunchArguments
+    fixed_frame_id_arg = DeclareLaunchArgument('fixed_frame_id', default_value=fixed_frame_id, description='Fixed frame ID')
+    inflation_radius_arg = DeclareLaunchArgument('inflation_radius', default_value=inflation_radius, description='Inflation radius for obstacles')
+    grid_map_pose_type_arg = DeclareLaunchArgument('grid_map_pose_type', default_value=grid_map_pose_type, description='Grid map pose type')
+
     map_size_x_arg = DeclareLaunchArgument('map_size_x_', default_value=map_size_x, description='Map size along X')
     map_size_y_arg = DeclareLaunchArgument('map_size_y_', default_value=map_size_y, description='Map size along Y')
     map_size_z_arg = DeclareLaunchArgument('map_size_z_', default_value=map_size_z, description='Map size along Z')
@@ -114,6 +123,7 @@ def generate_launch_description():
             ('grid_map/occupancy_inflate', ['drone_', drone_id, '_grid/grid_map/occupancy_inflate'])
         ],
         parameters=[
+            {'fsm/fixed_frame_id_': fixed_frame_id},
             {'fsm/flight_type': flight_type},
             {'fsm/thresh_replan_time': 1.0},
             {'fsm/thresh_no_replan_meter': 1.0},
@@ -147,7 +157,7 @@ def generate_launch_description():
             {'grid_map/local_update_range_x': 5.5},
             {'grid_map/local_update_range_y': 5.5},
             {'grid_map/local_update_range_z': 4.5},
-            {'grid_map/obstacles_inflation': 0.099},
+            {'grid_map/obstacles_inflation': inflation_radius},
             {'grid_map/local_map_margin': 10},
             {'grid_map/ground_height': -0.01},
             # camera parameter
@@ -170,13 +180,13 @@ def generate_launch_description():
             {'grid_map/p_max': 0.90},
             {'grid_map/p_occ': 0.80},
             {'grid_map/min_ray_length': 0.1},
-            {'grid_map/max_ray_length': 4.5},
+            {'grid_map/max_ray_length': 10.0},
             
-            {'grid_map/virtual_ceil_height': 2.9},
+            {'grid_map/virtual_ceil_height': 1.5},
             {'grid_map/visualization_truncate_height': 1.8},
             {'grid_map/show_occ_time': False},
-            {'grid_map/pose_type': 1},
-            {'grid_map/frame_id': "world"},
+            {'grid_map/pose_type': grid_map_pose_type},
+            {'grid_map/frame_id': fixed_frame_id},
             # planner manager
             {'manager/max_vel': max_vel},
             {'manager/max_acc': max_acc},
@@ -212,6 +222,9 @@ def generate_launch_description():
     ld = LaunchDescription()
 
     # Add LaunchArguments
+    ld.add_action(fixed_frame_id_arg)
+    ld.add_action(inflation_radius_arg)
+    ld.add_action(grid_map_pose_type_arg)
     ld.add_action(map_size_x_arg)
     ld.add_action(map_size_y_arg)
     ld.add_action(map_size_z_arg)

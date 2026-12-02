@@ -55,6 +55,7 @@ namespace ego_planner
     traj_utils::msg::MultiBsplines multi_bspline_msgs_buf_;
 
     /* parameters */
+    std::string fixed_frame_id_;
     int target_type_; // 1 mannual select, 2 hard code
     double no_replan_thresh_, replan_thresh_;
     double waypoints_[50][3];

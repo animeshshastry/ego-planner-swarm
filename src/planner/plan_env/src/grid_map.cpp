@@ -135,6 +135,13 @@ void GridMap::initMap(rclcpp::Node::SharedPtr node)
 
   /* init callback */
 
+  tf_buffer_ = std::make_shared<tf2_ros::Buffer>(node_->get_clock());
+  auto timer_interface = std::make_shared<tf2_ros::CreateTimerROS>(
+    node_->get_node_base_interface(),
+    node_->get_node_timers_interface());
+  tf_buffer_->setCreateTimerInterface(timer_interface);
+  tf_listener_ = std::make_shared<tf2_ros::TransformListener>(*tf_buffer_);
+
   // 初始化 message_filters::Subscriber
   depth_sub_ = std::make_shared<message_filters::Subscriber<sensor_msgs::msg::Image>>(
       node_, "grid_map/depth", rclcpp::QoS(50).get_rmw_qos_profile());
@@ -162,6 +169,16 @@ void GridMap::initMap(rclcpp::Node::SharedPtr node)
         SyncPolicyImageOdom(100), *depth_sub_, *odom_sub_);
     sync_image_odom_->registerCallback(
         std::bind(&GridMap::depthOdomCallback, this, std::placeholders::_1, std::placeholders::_2));
+  }
+  else if (mp_.pose_type_ == TF)
+  {
+    depth_tf_filter_ = std::make_shared<tf2_ros::MessageFilter<sensor_msgs::msg::Image>>(
+        *depth_sub_, *tf_buffer_, mp_.frame_id_, 10,
+        node_->get_node_logging_interface(),
+        node_->get_node_clock_interface());
+
+    depth_tf_filter_->registerCallback(
+        std::bind(&GridMap::depthCallback, this, std::placeholders::_1));
   }
 
   // 使用独立的里程计和点云订阅
@@ -753,6 +770,70 @@ void GridMap::updateOccupancyCallback()
 
   md_.occ_need_update_ = false;
   md_.local_updated_ = false;
+}
+
+void GridMap::depthCallback(const sensor_msgs::msg::Image::ConstSharedPtr &img)
+{
+  /* get depth image */
+  cv_bridge::CvImageConstPtr cv_ptr;
+  try
+  {
+    cv_ptr = cv_bridge::toCvShare(img);
+  }
+  catch (const cv_bridge::Exception &e)
+  {
+    RCLCPP_ERROR(node_->get_logger(), "cv_bridge exception: %s", e.what());
+    return;
+  }
+
+  if (img->encoding == sensor_msgs::image_encodings::TYPE_32FC1)
+  {
+    // meters (float) -> scaled uint16
+    cv_ptr->image.convertTo(md_.depth_image_, CV_16UC1, mp_.k_depth_scaling_factor_);
+  }
+  else
+  {
+    cv_ptr->image.copyTo(md_.depth_image_);
+  }
+
+  /* get pose from tf instead of pose topic */
+  geometry_msgs::msg::TransformStamped tf;
+  try
+  {
+    // Use the image stamp so pose and depth are time-aligned.
+    tf = tf_buffer_->lookupTransform(
+        mp_.frame_id_, img->header.frame_id, img->header.stamp,
+        rclcpp::Duration::from_seconds(0.05));
+  }
+  catch (const tf2::TransformException &ex)
+  {
+    RCLCPP_WARN_THROTTLE(node_->get_logger(), *node_->get_clock(), 2000,
+                         "TF lookup failed: %s", ex.what());
+    md_.occ_need_update_ = false;
+    return;
+  }
+
+  md_.camera_pos_ = Eigen::Vector3d(tf.transform.translation.x,
+                                    tf.transform.translation.y,
+                                    tf.transform.translation.z);
+  md_.camera_r_m_ = Eigen::Quaterniond(tf.transform.rotation.w,
+                                       tf.transform.rotation.x,
+                                       tf.transform.rotation.y,
+                                       tf.transform.rotation.z)
+                        .toRotationMatrix();
+
+  if (isInMap(md_.camera_pos_))
+  {
+    md_.has_odom_ = true;
+    md_.update_num_ += 1;
+    md_.occ_need_update_ = true;
+  }
+  else
+  {
+    md_.occ_need_update_ = false;
+  }
+
+  md_.flag_use_depth_fusion = true;
 }
 
 void GridMap::depthPoseCallback(const sensor_msgs::msg::Image::ConstPtr &img,

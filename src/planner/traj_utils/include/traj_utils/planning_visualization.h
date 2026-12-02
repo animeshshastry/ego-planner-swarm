@@ -42,6 +42,7 @@ namespace ego_planner
     }
 
     typedef std::shared_ptr<PlanningVisualization> Ptr;
+    std::string fixed_frame_id_ = "world"; // default frame id
 
     void displayMarkerList(rclcpp::Publisher<visualization_msgs::msg::Marker>::SharedPtr &pub, const std::vector<Eigen::Vector3d> &list, double scale,
                            Eigen::Vector4d color, int id, bool show_sphere = true);

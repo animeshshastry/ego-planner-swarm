@@ -24,6 +24,8 @@ int traj_id_;
 double last_yaw_, last_yaw_dot_;
 double time_forward_;
 
+string fixed_frame_id_;
+
 void bsplineCallback(traj_utils::msg::Bspline::ConstPtr msg)
 {
   // parse pos traj
@@ -207,7 +209,7 @@ void cmdCallback()
   time_last = time_now;
 
   cmd.header.stamp = time_now;
-  cmd.header.frame_id = "world";
+  cmd.header.frame_id = fixed_frame_id_;
   cmd.trajectory_flag = quadrotor_msgs::msg::PositionCommand::TRAJECTORY_STATUS_READY;
   cmd.trajectory_id = traj_id_;
 
@@ -260,6 +262,9 @@ int main(int argc, char **argv)
 
   node->declare_parameter("traj_server/time_forward", -1.0);
   node->get_parameter("traj_server/time_forward", time_forward_);
+
+  node->declare_parameter("traj_server/fixed_frame_id", "world");
+  node->get_parameter("traj_server/fixed_frame_id", fixed_frame_id_);
 
   last_yaw_ = 0.0;
   last_yaw_dot_ = 0.0;

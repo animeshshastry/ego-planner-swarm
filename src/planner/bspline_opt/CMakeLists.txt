@@ -27,6 +27,9 @@ find_package(PCL REQUIRED)
 find_package(pcl_conversions REQUIRED)
 find_package(Eigen3 REQUIRED)
 
+find_package(tf2 REQUIRED)
+find_package(tf2_ros REQUIRED)
+
 if(BUILD_TESTING)
   find_package(ament_lint_auto REQUIRED)
   # the following line skips the linter which checks for copyrights
@@ -56,6 +59,7 @@ add_library( bspline_opt
 
 ament_target_dependencies(bspline_opt 
                           std_msgs visualization_msgs 
+                          tf2 tf2_ros
                           nav_msgs cv_bridge 
                           rclcpp Eigen3 
                           PCL pcl_conversions 
